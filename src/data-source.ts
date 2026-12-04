@@ -12,5 +12,6 @@ export const dataSourceOptions: DataSourceOptions = {
   synchronize: false,
 };
 
-// For the TypeORM CLI, e.g. `npx typeorm migration:generate -d dist/data-source.js src/migrations/<name>`.
+// For the TypeORM CLI (`npx typeorm migration:show -d dist/data-source.js`). Migrations are written by hand,
+// see CLAUDE.md: `migration:generate` cannot diff the generated `search` column.
 export default new DataSource(dataSourceOptions);
