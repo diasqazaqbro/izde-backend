@@ -29,8 +29,9 @@ class UniqueViolationFilter extends BaseExceptionFilter {
 
 export async function createApp() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { logger: ['error', 'warn'] });
-  // The browser talks to Next.js, which proxies /api here and appends the client address to X-Forwarded-For.
-  // Trusting exactly one hop makes req.ip that address, so rate limits count real clients.
+  // The browser talks to Next.js, which proxies /api here with X-Forwarded-For. Trusting one hop makes req.ip
+  // the last address in it. Next keeps a client-sent X-Forwarded-For, so in production a reverse proxy in front
+  // must overwrite it; the per-email limit (app.module.ts) does not depend on it.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use((req: { method: string; headers: Record<string, string | undefined> }, res: any, next: () => void) => {

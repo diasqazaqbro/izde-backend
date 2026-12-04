@@ -147,12 +147,17 @@ describe('sign-in', () => {
 
   it('limits attempts per client address', async () => {
     const addr = fresh();
-    for (let i = 0; i < 10; i++) {
-      await ctx.http().post('/auth/login').set('X-Forwarded-For', addr).send({ email: 'a@b.test', password: 'x' }).expect(401);
-    }
-    await ctx.http().post('/auth/login').set('X-Forwarded-For', addr).send({ email: 'a@b.test', password: 'x' }).expect(429);
+    const login = (email: string) => ctx.http().post('/auth/login').set('X-Forwarded-For', addr).send({ email, password: 'x' });
+    for (let i = 0; i < 10; i++) await login(`ip${i}@b.test`).expect(401);
+    await login('ip10@b.test').expect(429);
     // another client is not affected
-    await ctx.http().post('/auth/login').set('X-Forwarded-For', fresh()).send({ email: 'a@b.test', password: 'x' }).expect(401);
+    await ctx.http().post('/auth/login').set('X-Forwarded-For', fresh()).send({ email: 'ip11@b.test', password: 'x' }).expect(401);
+  });
+
+  it('limits attempts per email, whatever address the client claims', async () => {
+    const login = () => ctx.http().post('/auth/login').set('X-Forwarded-For', fresh()).send({ email: 'Target@b.test', password: 'x' });
+    for (let i = 0; i < 10; i++) await login().expect(401);
+    await login().expect(429);
   });
 
   it('limits registration too', async () => {

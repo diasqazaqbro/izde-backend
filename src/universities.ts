@@ -12,11 +12,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { DataSource } from 'typeorm';
 import { Public, Roles } from './access.js';
-import { AUTH_LIMIT, AuthService, toMe } from './auth.js';
+import { AuthService, toMe } from './auth.js';
 import { University, UniversityDomain, User } from './entities.js';
 import * as s from './schemas.js';
 import { z } from 'zod';
@@ -40,7 +40,6 @@ export class UniversitiesController {
   @Post('universities')
   @Public()
   @UseGuards(ThrottlerGuard)
-  @Throttle(AUTH_LIMIT)
   async apply(@Body({ schema: application }) body: z.infer<typeof application>, @Res({ passthrough: true }) res: Response) {
     if (s.RESERVED_SLUGS.has(body.slug)) throw new BadRequestException({ code: 'slug_taken' });
     if (!body.email.endsWith(`@${body.domain}`)) throw new BadRequestException({ code: 'email_domain' });

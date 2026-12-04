@@ -17,7 +17,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import argon2 from 'argon2';
 import type { Request, Response } from 'express';
 import { DataSource, MoreThan } from 'typeorm';
@@ -36,8 +36,8 @@ import { credentials, registration } from './schemas.js';
 
 export const SESSION_COOKIE = 'izde_sid';
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-// Per client IP (Express req.ip behind the Next.js proxy, see main.ts).
-export const AUTH_LIMIT = { default: { limit: 10, ttl: 10 * 60 * 1000 } };
+// Attempts per 10 minutes, both per client address and per email (app.module.ts).
+export const AUTH_LIMIT = { limit: 10, ttl: 10 * 60 * 1000 };
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -149,7 +149,6 @@ export class AuthController {
   @HttpCode(200)
   @Public()
   @UseGuards(ThrottlerGuard)
-  @Throttle(AUTH_LIMIT)
   async login(
     @Body({ schema: credentials }) body: { email: string; password: string },
     @Res({ passthrough: true }) res: Response,
@@ -164,7 +163,6 @@ export class AuthController {
   @Post('register')
   @Public()
   @UseGuards(ThrottlerGuard)
-  @Throttle(AUTH_LIMIT)
   async register(
     @Body({ schema: registration }) body: { email: string; password: string },
     @Res({ passthrough: true }) res: Response,
