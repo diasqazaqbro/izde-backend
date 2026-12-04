@@ -3,7 +3,7 @@ import dataSource from './data-source.js';
 import { Document, University, UniversityDomain, User } from './entities.js';
 import { email, newPassword } from './schemas.js';
 
-// npm run seed: the Izde superadmin from .env, IITU and its documents from docs/05-data.md.
+// npm run seed: the Izde superadmin from .env, IITU (and its admin, if set in .env) and its documents from docs/05-data.md.
 // Documents are records without files and without text, so they stay out of search until an admin uploads the PDF.
 // Safe to run again: existing rows are kept, the superadmin password follows .env.
 
@@ -62,6 +62,10 @@ const admin = {
   email: email.parse(process.env.SUPERADMIN_EMAIL),
   password: newPassword.parse(process.env.SUPERADMIN_PASSWORD),
 };
+// Optional: the IITU admin who uploads the PDFs. Without it nobody can manage IITU (the superadmin does not).
+const iituAdmin = process.env.IITU_ADMIN_EMAIL
+  ? { email: email.parse(process.env.IITU_ADMIN_EMAIL), password: newPassword.parse(process.env.IITU_ADMIN_PASSWORD) }
+  : null;
 
 await dataSource.initialize(); // runs pending migrations
 await dataSource.transaction(async (m) => {
@@ -76,10 +80,14 @@ await dataSource.transaction(async (m) => {
   if (!(await m.existsBy(UniversityDomain, { domain: 'iitu.edu.kz' }))) {
     await m.save(UniversityDomain, { universityId: iitu.id, domain: 'iitu.edu.kz' });
   }
+  if (iituAdmin && !(await m.existsBy(User, { email: iituAdmin.email }))) {
+    const passwordHash = await argon2.hash(iituAdmin.password);
+    await m.save(User, { email: iituAdmin.email, passwordHash, role: 'admin', universityId: iitu.id });
+  }
   for (const doc of IITU_DOCS) {
     if (await m.existsBy(Document, { universityId: iitu.id, sourceUrl: doc.sourceUrl })) continue;
     await m.save(Document, { ...doc, universityId: iitu.id, status: 'failed', error: 'no_file', fileKey: null });
   }
 });
 await dataSource.destroy();
-console.log(`Seeded: superadmin ${admin.email}, IITU with ${IITU_DOCS.length} documents`);
+console.log(`Seeded: superadmin ${admin.email}, IITU${iituAdmin ? ` with admin ${iituAdmin.email}` : ''} and ${IITU_DOCS.length} documents`);
