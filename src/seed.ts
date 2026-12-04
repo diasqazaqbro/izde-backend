@@ -63,9 +63,8 @@ const admin = {
   password: newPassword.parse(process.env.SUPERADMIN_PASSWORD),
 };
 // Optional: the IITU admin who uploads the PDFs. Without it nobody can manage IITU (the superadmin does not).
-const iituAdmin = process.env.IITU_ADMIN_EMAIL
-  ? { email: email.parse(process.env.IITU_ADMIN_EMAIL), password: newPassword.parse(process.env.IITU_ADMIN_PASSWORD) }
-  : null;
+// The password is checked only when the admin is created: an existing admin is left as is.
+const iituAdmin = process.env.IITU_ADMIN_EMAIL ? { email: email.parse(process.env.IITU_ADMIN_EMAIL) } : null;
 
 await dataSource.initialize(); // runs pending migrations
 await dataSource.transaction(async (m) => {
@@ -81,7 +80,7 @@ await dataSource.transaction(async (m) => {
     await m.save(UniversityDomain, { universityId: iitu.id, domain: 'iitu.edu.kz' });
   }
   if (iituAdmin && !(await m.existsBy(User, { email: iituAdmin.email }))) {
-    const passwordHash = await argon2.hash(iituAdmin.password);
+    const passwordHash = await argon2.hash(newPassword.parse(process.env.IITU_ADMIN_PASSWORD));
     await m.save(User, { email: iituAdmin.email, passwordHash, role: 'admin', universityId: iitu.id });
   }
   for (const doc of IITU_DOCS) {
