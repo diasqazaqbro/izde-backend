@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { createApp } from '../src/app.js';
+import { embedDocument, writeChunks } from '../src/embed.js';
 import { Document, type Role, Session, University, UniversityDomain, User } from '../src/entities.js';
 
 export async function startApp() {
@@ -41,15 +42,19 @@ export async function makeUniversity(db: DataSource, status: 'pending' | 'active
   return { uni, domain, admin };
 }
 
-export function makeDoc(db: DataSource, universityId: string, text: string, extra: Partial<Document> = {}) {
-  return db.getRepository(Document).save({
+// A document with text, cut into fragments with vectors from the fake ML service: "ready", as after an upload.
+export async function makeDoc(db: DataSource, universityId: string, text: string, extra: Partial<Document> = {}) {
+  const doc = await db.getRepository(Document).save({
     universityId,
     title: 'Doc',
-    status: 'ready',
+    status: 'processing',
     text,
     fileKey: null,
     ...extra,
   } as Document);
+  await db.transaction((m) => writeChunks(m, doc.id, text));
+  await embedDocument(db, doc.id);
+  return db.getRepository(Document).findOneByOrFail({ id: doc.id });
 }
 
 // A one-page PDF with ASCII lines in Helvetica; no lines gives a page without a text layer, like a scan.

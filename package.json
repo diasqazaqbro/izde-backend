@@ -14,6 +14,7 @@
     "lint": "oxlint --type-aware src/ test/",
     "test": "vitest run",
     "seed": "nest build && node dist/seed.js",
+    "embed": "nest build && node dist/embed-all.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

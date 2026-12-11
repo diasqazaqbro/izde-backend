@@ -26,5 +26,7 @@ export const config = {
   port: Number(env('BACKEND_PORT', '4000')),
   frontendOrigin: env('FRONTEND_ORIGIN', 'http://localhost:3000'),
   cookieSecure: env('COOKIE_SECURE', 'false') === 'true',
+  // the ML service (ml/); tests run a fake one on this port (test/fake-ml.ts)
+  mlUrl: test ? 'http://127.0.0.1:4101' : env('ML_URL', 'http://127.0.0.1:8000'),
   uploadDir: fileURLToPath(new URL(test ? '../uploads/test' : '../uploads', import.meta.url)),
 };

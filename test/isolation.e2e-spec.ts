@@ -138,13 +138,19 @@ describe('documents', () => {
 });
 
 describe('search', () => {
-  it("returns only documents of the searcher's university", async () => {
-    for (const cookie of [studentA.cookie, a.admin.cookie]) {
-      const res = await ctx.http().get('/search').query({ q: 'zebracorn' }).set('Cookie', cookie).expect(200);
-      expect(res.body.hits.map((h: { doc: Document }) => h.doc.id)).toEqual([docA.id]);
+  it("returns only fragments of the searcher's university, by words and by vectors", async () => {
+    for (const mode of ['keyword', 'semantic', 'hybrid']) {
+      for (const cookie of [studentA.cookie, a.admin.cookie]) {
+        const res = await ctx.http().get('/search').query({ q: 'zebracorn', mode }).set('Cookie', cookie).expect(200);
+        expect(res.body.hits.map((h: { doc: Document }) => h.doc.id)).toEqual([docA.id]);
+      }
+      const resB = await ctx.http().get('/search').query({ q: 'zebracorn', mode }).set('Cookie', studentB.cookie).expect(200);
+      expect(resB.body.hits.map((h: { doc: Document }) => h.doc.id)).toEqual([docB.id]);
     }
-    const resB = await ctx.http().get('/search').query({ q: 'zebracorn' }).set('Cookie', studentB.cookie).expect(200);
-    expect(resB.body.hits.map((h: { doc: Document }) => h.doc.id)).toEqual([docB.id]);
+  });
+
+  it('opens a fragment only through a document of the own university', async () => {
+    await ctx.http().get(`/documents/${docB.id}`).query({ chunk: 0 }).set('Cookie', studentA.cookie).expect(404);
   });
 
   it('does not accept a university in the query', async () => {

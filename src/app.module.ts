@@ -6,6 +6,7 @@ import { AdminController } from './admin.js';
 import { AccessGuard, AUTH_LIMIT, AuthController, AuthService } from './auth.js';
 import { dataSourceOptions } from './data-source.js';
 import { DocumentsController } from './documents.js';
+import { Embedder } from './embed.js';
 import { UniversitiesController } from './universities.js';
 
 @Module({
@@ -20,6 +21,6 @@ import { UniversitiesController } from './universities.js';
     ]),
   ],
   controllers: [AuthController, UniversitiesController, AdminController, DocumentsController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: AccessGuard }],
+  providers: [AuthService, Embedder, { provide: APP_GUARD, useClass: AccessGuard }],
 })
 export class AppModule {}
